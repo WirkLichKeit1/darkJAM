@@ -13,8 +13,19 @@ import AdminShell from "./AdminShell";
  * diretamente no servidor — sem expor lógica de auth para o cliente
  * e sem depender apenas do proxy.ts (que faz verificação superficial).
  *
- * Se o usuário não tiver role ADMIN, é redirecionado antes de qualquer
- * renderização, evitando flash de conteúdo protegido.
+ * A role é lida do payload do próprio JWT (campo `role`) e NÃO do cookie
+ * `user` — aquele cookie é um JSON setado no cliente via js-cookie e
+ * qualquer pessoa pode forjá-lo ou editá-lo no DevTools. Confiar nele
+ * para autorização era equivalente a não checar nada.
+ *
+ * O token é apenas decodificado server-side (base64url, sem validação de
+ * assinatura — isso é papel do backend). Também é verificada a expiração
+ * (`exp`) do payload.
+ *
+ * ATENÇÃO: esta checagem no frontend é apenas UX — ela evita o flash de
+ * conteúdo protegido e redireciona cedo. A segurança real continua no
+ * backend: todo endpoint admin deve validar o JWT (assinatura + role)
+ * server-side, pois nada do que roda/valida no frontend é confiável.
  */
 export default async function AdminLayout({
   children,
@@ -23,29 +34,51 @@ export default async function AdminLayout({
 }) {
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
-  const userRaw = cookieStore.get("user")?.value;
 
   // Sem token → manda para login
   if (!token) {
     redirect("/login");
   }
 
-  // Com token mas sem cookie de user (estado inconsistente) → login
-  if (!userRaw) {
+  const payload = decodeJwtPayload(token);
+
+  // Token malformado (não é um JWT com 3 partes decodificáveis) → login
+  if (!payload) {
     redirect("/login");
   }
 
-  try {
-    const user = JSON.parse(userRaw);
-    // Role diferente de ADMIN → manda para home sem mostrar nada do admin
-    if (user.role !== "ADMIN") {
-      redirect("/");
-    }
-  } catch {
-    // Cookie corrompido → login
+  // Token expirado → login
+  if (typeof payload.exp === "number" && payload.exp * 1000 < Date.now()) {
     redirect("/login");
+  }
+
+  // Role diferente de ADMIN → manda para home sem mostrar nada do admin
+  if (payload.role !== "ADMIN") {
+    redirect("/");
   }
 
   // Usuário é ADMIN — renderiza o shell com a sidebar
   return <AdminShell>{children}</AdminShell>;
+}
+
+interface JwtPayload {
+  role?: unknown;
+  exp?: unknown;
+}
+
+/**
+ * Decodifica o payload de um JWT (base64url) sem validar a assinatura.
+ * Retorna null se o token não tiver o formato esperado ou não decodificar.
+ * A validação criptográfica do token é responsabilidade do backend.
+ */
+function decodeJwtPayload(token: string): JwtPayload | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = Buffer.from(base64, "base64").toString("utf-8");
+    return JSON.parse(json) as JwtPayload;
+  } catch {
+    return null;
+  }
 }

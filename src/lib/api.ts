@@ -151,34 +151,12 @@ export const episodeApi = {
     await api.delete(`/api/animes/${animeId}/episodes/${episodeId}`);
   },
 
-  uploadVideo: async (animeId: number, episodeId: number, file: File): Promise<void> => {
-    const form = new FormData();
-    form.append("file", file);
-    await api.post(`/api/animes/${animeId}/episodes/${episodeId}/video`, form, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-  },
-
   uploadThumbnail: async (animeId: number, episodeId: number, file: File): Promise<void> => {
     const form = new FormData();
     form.append("file", file);
     await api.post(`/api/animes/${animeId}/episodes/${episodeId}/thumbnail`, form, {
       headers: { "Content-Type": "multipart/form-data" },
     });
-  },
-
-  getVideoUploadSignature: async (
-    animeId: number,
-    episodeId: number
-  ): Promise<{
-    signature: string;
-    timestamp: number;
-    apiKey: string;
-    cloudName: string;
-    publicId: string;
-  }> => {
-    const res = await api.post(`/api/animes/${animeId}/episodes/${episodeId}/video-signature`);
-    return res.data;
   },
 
   confirmVideoUpload: async (
@@ -228,12 +206,6 @@ export const historyApi = {
     const res = await api.post<WatchHistoryResponse>("/api/history", data);
     return res.data;
   },
-};
-
-// ─── Video streaming URL ──────────────────────────────────────────────────────
-
-export const getStreamUrl = (episodeId: number): string => {
-  return `${process.env.NEXT_PUBLIC_API_URL}/api/videos/stream/${episodeId}`;
 };
 
 export default api;
