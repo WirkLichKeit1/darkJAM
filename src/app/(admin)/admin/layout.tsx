@@ -53,7 +53,10 @@ export default async function AdminLayout({
   }
 
   // Role diferente de ADMIN → manda para home sem mostrar nada do admin
-  if (payload.role !== "ADMIN") {
+  // O backend grava o claim `role` do JWT como autoridade do Spring
+  // ("ROLE_ADMIN"), não como nome da role ("ADMIN") — por isso a
+  // comparação usa a role normalizada (sem o prefixo "ROLE_").
+  if (normalizeRole(payload.role) !== "ADMIN") {
     redirect("/");
   }
 
@@ -64,6 +67,18 @@ export default async function AdminLayout({
 interface JwtPayload {
   role?: unknown;
   exp?: unknown;
+}
+
+/**
+ * Normaliza a role lida do claim `role` do JWT.
+ * O backend grava a autoridade do Spring ("ROLE_ADMIN"), enquanto o
+ * resto do frontend usa o nome da role ("ADMIN"). Remove o prefixo
+ * "ROLE_" quando presente, para que ambos os formatos sejam aceitos.
+ * Retorna null se o valor não for uma string.
+ */
+function normalizeRole(role: unknown): string | null {
+  if (typeof role !== "string") return null;
+  return role.startsWith("ROLE_") ? role.slice("ROLE_".length) : role;
 }
 
 /**
