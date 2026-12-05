@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
 import { historyApi } from "@/lib/api";
-import { isAuthenticated } from "@/lib/auth";
+import { isAuthenticated, getToken } from "@/lib/auth";
 
 interface UseWatchProgressOptions {
   episodeId: number;
@@ -39,16 +39,26 @@ export function useWatchProgress({
     const handleUnload = () => {
       if (currentTimeRef.current > 0) {
         const completed = duration > 0 && currentTimeRef.current / duration >= 0.95;
-        // sendBeacon para garantir envio mesmo no unload
-        const data = JSON.stringify({
-          episodeId,
-          progressSeconds: Math.floor(currentTimeRef.current),
-          completed,
+        // fetch com keepalive em vez de sendBeacon: o sendBeacon não permite
+        // enviar o header Authorization, então o save final caía em 401.
+        // keepalive: true mantém a requisição viva durante o unload.
+        const token = getToken();
+        if (!token) return;
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/history`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            episodeId,
+            progressSeconds: Math.floor(currentTimeRef.current),
+            completed,
+          }),
+          keepalive: true,
+        }).catch(() => {
+          // falha silenciosa — não interrompe a experiência do usuário
         });
-        navigator.sendBeacon(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/history`,
-          new Blob([data], { type: "application/json" })
-        );
       }
     };
 
