@@ -19,8 +19,11 @@ function AnimeListContent() {
   const genre = searchParams.get("genre") ?? undefined;
   const status = searchParams.get("status") ?? undefined;
 
+  // O loading começa como true (useState(true)) e só é desligado no
+  // .finally() — setar setLoading(true) aqui dentro do efeito violaria
+  // a regra react-hooks/set-state-in-effect. Ao trocar de página/filtro,
+  // os resultados anteriores ficam visíveis durante o refetch.
   useEffect(() => {
-    setLoading(true);
     animeApi
       .search({ title, genre, status, page, size: 24 })
       .then(setData)

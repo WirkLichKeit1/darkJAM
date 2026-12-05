@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 
 export default function Error({
   error,
@@ -61,7 +62,7 @@ export default function Error({
         >
           Tentar novamente
         </button>
-        <a
+        <Link
           href="/"
           style={{
             backgroundColor: "var(--surface)",
@@ -71,10 +72,11 @@ export default function Error({
             fontWeight: 600,
             fontSize: "0.9rem",
             border: "1px solid var(--border)",
+            textDecoration: "none",
           }}
         >
           Voltar ao início
-        </a>
+        </Link>
       </div>
     </div>
   );

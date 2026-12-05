@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { episodeApi } from "@/lib/api";
 import { EpisodeResponse } from "@/types/api";
-import { Skeleton, Badge } from "@/components/ui";
+import { Skeleton } from "@/components/ui";
 import VideoPlayer from "@/components/player/VideoPlayer";
 
 export default function WatchPage() {

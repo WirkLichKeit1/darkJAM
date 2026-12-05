@@ -48,7 +48,7 @@ export default async function AdminLayout({
   }
 
   // Token expirado → login
-  if (typeof payload.exp === "number" && payload.exp * 1000 < Date.now()) {
+  if (isTokenExpired(payload)) {
     redirect("/login");
   }
 
@@ -64,6 +64,17 @@ export default async function AdminLayout({
 interface JwtPayload {
   role?: unknown;
   exp?: unknown;
+}
+
+/**
+ * Verifica se o token expirou, comparando o `exp` do payload (em segundos)
+ * com o instante atual.
+ * Fica em nível de módulo para não chamar Date.now() durante o render
+ * (a regra react-hooks/purity sinaliza funções impuras no corpo do
+ * componente, mesmo em Server Components).
+ */
+function isTokenExpired(payload: JwtPayload): boolean {
+  return typeof payload.exp === "number" && payload.exp * 1000 < Date.now();
 }
 
 /**

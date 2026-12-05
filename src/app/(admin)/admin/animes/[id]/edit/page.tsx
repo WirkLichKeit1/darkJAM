@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { animeApi, episodeApi } from "@/lib/api";
@@ -18,7 +18,9 @@ export default function EditAnimePage() {
   const [loading, setLoading] = useState(true);
   const [deletingEp, setDeletingEp] = useState<number | null>(null);
 
-  const fetchData = async () => {
+  // Em useCallback para poder ser dependência do useEffect sem violar
+  // a regra react-hooks/exhaustive-deps.
+  const fetchData = useCallback(async () => {
     try {
       const [animeData, epsData] = await Promise.all([
         animeApi.getById(animeId),
@@ -31,9 +33,9 @@ export default function EditAnimePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [animeId, router]);
 
-  useEffect(() => { fetchData(); }, [animeId]);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
   const handleDeleteEpisode = async (epId: number, title: string) => {
     if (!confirm(`Deletar episódio "${title}"?`)) return;
