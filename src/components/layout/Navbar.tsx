@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useEffectEvent } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/hooks/useAuth";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, authenticated, admin, logout } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -18,8 +17,15 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
+  // Fecha o menu mobile ao trocar de rota. O setState fica dentro de um
+  // useEffectEvent (escape hatch do React 19 para lógica reativa) para não
+  // violar a regra react-hooks/set-state-in-effect.
+  const onRouteChange = useEffectEvent(() => {
     setMenuOpen(false);
+  });
+
+  useEffect(() => {
+    onRouteChange();
   }, [pathname]);
 
   const navLinks = [

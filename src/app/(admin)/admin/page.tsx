@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { animeApi, episodeApi } from "@/lib/api";
+import { animeApi } from "@/lib/api";
 import { Skeleton } from "@/components/ui";
 
 interface Stats {

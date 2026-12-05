@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { animeApi } from "@/lib/api";
 import { AnimeResponse, PageResponse } from "@/types/api";
@@ -19,16 +19,18 @@ export default function AdminAnimesPage() {
   const [page, setPage] = useState(0);
   const [deleting, setDeleting] = useState<number | null>(null);
 
-  const fetchAnimes = async () => {
+  // Em useCallback para poder ser dependência do useEffect sem violar
+  // a regra react-hooks/exhaustive-deps.
+  const fetchAnimes = useCallback(async () => {
     setLoading(true);
     try {
       const res = await animeApi.getAll(page, 20);
       setData(res);
     } catch {}
     finally { setLoading(false); }
-  };
+  }, [page]);
 
-  useEffect(() => { fetchAnimes(); }, [page]);
+  useEffect(() => { fetchAnimes(); }, [fetchAnimes]);
 
   const handleDelete = async (id: number, title: string) => {
     if (!confirm(`Deletar "${title}"? Esta ação não pode ser desfeita.`)) return;

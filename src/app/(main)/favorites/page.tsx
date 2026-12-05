@@ -11,8 +11,11 @@ export default function FavoritesPage() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
 
+  // O loading começa como true (useState(true)) e só é desligado no
+  // .finally() — setar setLoading(true) aqui dentro do efeito violaria
+  // a regra react-hooks/set-state-in-effect. O loading volta a true no
+  // clique de paginação, para o skeleton aparecer ao trocar de página.
   useEffect(() => {
-    setLoading(true);
     favoriteApi
       .getAll(page, 24)
       .then(setData)
@@ -56,7 +59,7 @@ export default function FavoritesPage() {
           {data && data.totalPages > 1 && (
             <div style={{ display: "flex", justifyContent: "center", gap: "0.5rem", marginTop: "2rem" }}>
               <button
-                onClick={() => setPage((p) => p - 1)}
+                onClick={() => { setLoading(true); setPage((p) => p - 1); }}
                 disabled={page === 0}
                 style={pageBtnStyle(false, page === 0)}
               >
@@ -66,7 +69,7 @@ export default function FavoritesPage() {
                 {page + 1} / {data.totalPages}
               </span>
               <button
-                onClick={() => setPage((p) => p + 1)}
+                onClick={() => { setLoading(true); setPage((p) => p + 1); }}
                 disabled={data.last}
                 style={pageBtnStyle(false, data.last)}
               >

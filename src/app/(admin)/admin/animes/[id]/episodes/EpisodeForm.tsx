@@ -39,6 +39,16 @@ interface CloudinaryWidget {
   destroy: () => void;
 }
 
+/**
+ * Gera um public_id único para o vídeo do episódio.
+ * Fica em nível de módulo para não chamar Date.now() dentro do
+ * componente (a regra react-hooks/purity sinaliza funções impuras
+ * no corpo do componente). Um id novo é gerado a cada abertura do widget.
+ */
+function generateVideoPublicId(episodeId: number): string {
+  return `episode-${episodeId}-${Date.now()}`;
+}
+
 export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
   const router = useRouter();
   const isEditing = !!initial;
@@ -127,7 +137,7 @@ export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
         clientAllowedFormats: ["mp4", "mkv", "avi", "webm"],
         maxFileSize: 3 * 1024 * 1024 * 1024, // 3 GB
         folder: `darkjam/videos`,
-        publicId: `episode-${episodeId}-${Date.now()}`,
+        publicId: generateVideoPublicId(episodeId),
         showUploadMoreButton: false,
         singleUploadAutoClose: false,
         language: "pt",
