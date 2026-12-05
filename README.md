@@ -21,7 +21,7 @@ Frontend de uma plataforma de streaming de animes. Construído com Next.js 16 us
 
 ## Variáveis de ambiente
 
-Crie um arquivo `.env.local` na raiz do projeto:
+Crie um arquivo `.env.local` na raiz do projeto (veja `.env.example` para a lista completa de variáveis):
 
 ```env
 # Usada somente server-side — por Route Handlers e Server Components
@@ -97,7 +97,7 @@ src/
 │   ├── auth.ts               # Armazenamento do token via cookie
 │   └── hooks/
 │       ├── useAuth.ts        # Login, cadastro, logout
-│       └── useWatchProgress.ts # Salvamento periódico + sendBeacon no unload
+│       └── useWatchProgress.ts # Salvamento periódico + fetch com keepalive no unload
 ├── proxy.ts                  # Middleware de edge para proteção de rotas
 └── types/
     └── api.ts                # Tipos TypeScript para todos os contratos da API
@@ -105,14 +105,20 @@ src/
 
 ## Fluxo de autenticação
 
-Após o login, o JWT é armazenado em um cookie via `js-cookie`. O middleware `proxy.ts` roda na camada de edge e redireciona requisições não autenticadas para `/login` com base na presença do cookie.
+Após o login, o JWT é armazenado em um cookie via `js-cookie`.
+
+> **Atenção — o token NÃO é httpOnly.** O cookie é legível por JavaScript, então um XSS bem-sucedido poderia roubar o token. A mitigação futura seria um Route Handler de login server-side que grave o token em cookie `httpOnly` (com `SameSite` e `Secure`). Até lá, a defesa depende de não haver XSS na aplicação (nunca renderizar HTML não sanitizado, manter dependências atualizadas).
+
+O middleware `proxy.ts` roda na camada de edge e redireciona requisições não autenticadas para `/login` com base na presença do cookie.
 
 A proteção de rotas do painel admin opera em dois níveis:
 
 1. **`proxy.ts`** — verificação rápida do cookie no edge; redireciona se não houver token
-2. **`src/app/(admin)/admin/layout.tsx`** — Server Component que lê o cookie `user`, valida a role e chama `redirect()` antes de renderizar qualquer coisa se a role não for `ADMIN`
+2. **`src/app/(admin)/admin/layout.tsx`** — Server Component que decodifica o payload do JWT server-side, verifica a expiração (`exp`) e a role (`ADMIN`), e chama `redirect()` antes de renderizar qualquer coisa se a checagem falhar. Ele **não** confia no cookie `user` (JSON setado no cliente, facilmente forjável).
 
-Isso garante que mesmo que alguém construa manualmente um cookie com um token, o layout irá interceptar uma role inválida no servidor antes de qualquer interface administrativa ser enviada ao cliente.
+Isso garante que mesmo que alguém construa manualmente um cookie `user` com role `ADMIN`, o layout irá interceptar no servidor antes de qualquer interface administrativa ser enviada ao cliente.
+
+> **A checagem do layout é apenas UX.** A segurança real continua no backend: todo endpoint admin deve validar o JWT (assinatura + role) server-side, pois nada do que roda/valida no frontend é confiável.
 
 ## Imagens (Cloudinary)
 
@@ -122,7 +128,7 @@ O `next.config.ts` tem `res.cloudinary.com` configurado nos `remotePatterns` par
 
 ## Upload de vídeo
 
-O upload de vídeo funciona de forma completamente direta — o arquivo vai do browser para o Cloudinary sem passar pelo servidor backend (Render) ou pelo proxy do Vercel:
+O upload de vídeo funciona de forma completamente direta — o arquivo vai do browser para o Cloudinary sem passar pelo servidor backend (Render) ou pelo proxy do Vercel. **Este é o único fluxo de upload do projeto**: o antigo Route Handler de upload assinado (`/api/upload/video/[animeId]/[episodeId]`) foi removido, assim como o método `episodeApi.uploadVideo` (que apontava para um endpoint inexistente no backend).
 
 1. Admin preenche o formulário e clica em **"Criar episódio"**
 2. O episódio é salvo no banco de dados
@@ -143,11 +149,11 @@ Os vídeos não são buscados diretamente do backend pelo browser. O player apon
 3. Repassar os headers `Range` para suporte a seek
 4. Transmitir o corpo da resposta diretamente sem carregá-lo em memória
 
-Isso mantém o JWT completamente fora do JavaScript do cliente e permite transmitir arquivos de qualquer tamanho sem sobrecarregar a memória do browser.
+O motivo do proxy é técnico: o elemento `<video>` do browser não consegue enviar o header `Authorization`, então o Route Handler injeta o token server-side e evita expor o token na URL do vídeo. **Isso não significa que o JWT esteja fora do JavaScript do cliente** — o token é gravado com `js-cookie` e, portanto, é legível por JS (veja a seção de autenticação). A remoção desse proxy em favor de playback direto via URL assinada do storage/CDN está descrita em [`REDESIGN.md`](REDESIGN.md).
 
 ## Progresso de exibição
 
-O hook `useWatchProgress` salva o progresso de reprodução no backend a cada 10 segundos. Quando o usuário navega para outra página ou fecha a aba, um salvamento final é enviado via `navigator.sendBeacon` para garantir que a requisição seja concluída mesmo durante o descarregamento da página.
+O hook `useWatchProgress` salva o progresso de reprodução no backend a cada 10 segundos. Quando o usuário navega para outra página ou fecha a aba, um salvamento final é enviado via `fetch` com `keepalive: true` e header `Authorization: Bearer <token>`, para garantir que a requisição seja concluída mesmo durante o descarregamento da página. (A versão anterior usava `navigator.sendBeacon`, que não permite enviar o header `Authorization` — o save final caía em 401.)
 
 O progresso só é salvo para usuários autenticados. A reprodução sem autenticação funciona normalmente, mas o progresso não é persistido.
 
