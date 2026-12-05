@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { AnimeResponse } from "@/types/api";
 import { Badge } from "@/components/ui";
+import { resolveImageUrl } from "@/lib/images";
 
 const statusLabel: Record<string, { label: string; variant: "success" | "warning" | "error" | "default" }> = {
   ONGOING: { label: "Em andamento", variant: "success" },
@@ -33,7 +34,7 @@ export default function AnimeCard({ anime }: AnimeCardProps) {
         <div style={{ position: "relative", aspectRatio: "2/3", backgroundColor: "var(--surface-alt)" }}>
           {anime.coverImageUrl ? (
             <Image
-              src={anime.coverImageUrl}
+              src={resolveImageUrl(anime.coverImageUrl)}
               alt={anime.title}
               fill
               style={{ objectFit: "cover" }}

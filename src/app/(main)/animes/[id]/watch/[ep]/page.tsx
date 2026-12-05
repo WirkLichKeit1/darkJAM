@@ -7,6 +7,7 @@ import Image from "next/image";
 import { episodeApi } from "@/lib/api";
 import { EpisodeResponse } from "@/types/api";
 import { Skeleton } from "@/components/ui";
+import { resolveImageUrl } from "@/lib/images";
 import VideoPlayer from "@/components/player/VideoPlayer";
 
 export default function WatchPage() {
@@ -246,7 +247,7 @@ export default function WatchPage() {
                   }}>
                     {ep.thumbnailUrl ? (
                       <Image
-                        src={ep.thumbnailUrl}
+                        src={resolveImageUrl(ep.thumbnailUrl)}
                         alt={ep.title}
                         fill
                         style={{ objectFit: "cover" }}

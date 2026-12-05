@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
-import { setAuth, clearAuth, getUser, isAuthenticated, isAdmin, StoredUser } from "@/lib/auth";
+import { setAuth, clearAuth, getUser, StoredUser } from "@/lib/auth";
 import { LoginRequest, RegisterRequest } from "@/types/api";
 import { AxiosError } from "axios";
 
@@ -64,12 +64,17 @@ export function useAuth(): UseAuthReturn {
     router.push("/login");
   }, [router]);
 
+  // `authenticated`/`admin` derivam do estado `user` (e não da leitura do
+  // cookie durante o render): `user` começa como null e só é preenchido no
+  // useEffect após a montagem, então o primeiro render do cliente é igual
+  // ao do servidor. Ler o cookie no render gerava hydration mismatch no
+  // Navbar (servidor sem cookie = deslogado, cliente com cookie = logado).
   return {
     user,
     loading,
     error,
-    authenticated: isAuthenticated(),
-    admin: isAdmin(),
+    authenticated: user !== null,
+    admin: user?.role === "ADMIN",
     login,
     register,
     logout,
