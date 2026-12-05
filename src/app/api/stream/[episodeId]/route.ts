@@ -5,13 +5,17 @@ import { NextRequest } from "next/server";
  * Route Handler — proxy de streaming de vídeo
  *
  * Por que isso existe?
- * O VideoPlayer precisa enviar o JWT para o backend ao buscar vídeos.
- * Se fizéssemos isso client-side (como antes com Blob URL), o token
- * ficaria exposto no JavaScript do browser.
+ * O <video> do browser não consegue enviar header Authorization, então
+ * o player aponta o `src` para cá e este handler (server-side) lê o JWT
+ * do cookie, injeta o Authorization header e faz proxy do stream para o
+ * cliente — incluindo suporte completo a Range requests (seek no player).
  *
- * Este handler roda server-side: lê o cookie httpOnly, injeta o
- * Authorization header, e faz proxy do stream para o cliente —
- * incluindo suporte completo a Range requests (seek no player).
+ * ATENÇÃO — o token NÃO é httpOnly: ele é gravado com js-cookie
+ * (src/lib/auth.ts), ou seja, é um cookie legível por JavaScript. Isso
+ * significa que um XSS bem-sucedido poderia roubar o token. Este handler
+ * não muda esse fato — ele apenas evita expor o token na URL do vídeo.
+ * A mitigação futura seria um Route Handler de login server-side que
+ * grave o token em cookie httpOnly (com SameSite e Secure).
  *
  * O frontend aponta o <video src> para /api/stream/[episodeId],
  * que é este arquivo. O backend nunca é acessado diretamente pelo browser.
