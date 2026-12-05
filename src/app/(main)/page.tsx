@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { animeApi } from "@/lib/api";
+import { resolveImageUrl } from "@/lib/images";
 import { AnimeResponse } from "@/types/api";
 import { Skeleton, Badge } from "@/components/ui";
 import AnimeCard from "@/components/anime/AnimeCard";
@@ -41,7 +42,7 @@ export default function HomePage() {
           <Skeleton height="100%" borderRadius="0" />
         ) : featured?.bannerImageUrl ? (
           <Image
-            src={featured.bannerImageUrl}
+            src={resolveImageUrl(featured.bannerImageUrl)}
             alt={featured.title}
             fill
             style={{ objectFit: "cover" }}

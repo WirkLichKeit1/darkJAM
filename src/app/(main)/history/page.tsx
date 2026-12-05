@@ -6,6 +6,7 @@ import Image from "next/image";
 import { historyApi } from "@/lib/api";
 import { WatchHistoryResponse, PageResponse } from "@/types/api";
 import { Skeleton } from "@/components/ui";
+import { resolveImageUrl } from "@/lib/images";
 
 function ProgressBar({ progress, duration }: { progress: number; duration?: number | null }) {
   if (!duration) return null;
@@ -123,7 +124,7 @@ export default function HistoryPage() {
                     }}>
                       {item.animeCoverImageUrl ? (
                         <Image
-                          src={item.animeCoverImageUrl}
+                          src={resolveImageUrl(item.animeCoverImageUrl)}
                           alt={item.animeTitle}
                           fill
                           style={{ objectFit: "cover" }}

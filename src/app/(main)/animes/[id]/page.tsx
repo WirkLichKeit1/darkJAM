@@ -8,6 +8,7 @@ import { animeApi, episodeApi, favoriteApi } from "@/lib/api";
 import { AnimeResponse, EpisodeResponse } from "@/types/api";
 import { Badge, Skeleton, Button } from "@/components/ui";
 import { isAuthenticated } from "@/lib/auth";
+import { resolveImageUrl } from "@/lib/images";
 
 const statusLabel: Record<string, { label: string; variant: "success" | "warning" | "error" | "default" }> = {
   ONGOING: { label: "Em andamento", variant: "success" },
@@ -100,7 +101,7 @@ export default function AnimeDetailPage() {
       <div style={{ position: "relative", height: "400px", overflow: "hidden" }}>
         {anime.bannerImageUrl ? (
           <Image
-            src={anime.bannerImageUrl}
+            src={resolveImageUrl(anime.bannerImageUrl)}
             alt={anime.title}
             fill
             style={{ objectFit: "cover" }}
@@ -139,7 +140,7 @@ export default function AnimeDetailPage() {
           }}>
             {anime.coverImageUrl ? (
               <Image
-                src={anime.coverImageUrl}
+                src={resolveImageUrl(anime.coverImageUrl)}
                 alt={anime.title}
                 fill
                 style={{ objectFit: "cover" }}
@@ -276,7 +277,7 @@ export default function AnimeDetailPage() {
                   }}>
                     {ep.thumbnailUrl ? (
                       <Image
-                        src={ep.thumbnailUrl}
+                        src={resolveImageUrl(ep.thumbnailUrl)}
                         alt={ep.title}
                         fill
                         style={{ objectFit: "cover" }}
