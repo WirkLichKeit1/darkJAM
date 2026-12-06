@@ -24,10 +24,12 @@ export default function EditAnimePage() {
     try {
       const [animeData, epsData] = await Promise.all([
         animeApi.getById(animeId),
-        episodeApi.getByAnime(animeId),
+        // Lista paginada do admin: traz TODOS os episódios, inclusive
+        // rascunhos (a lista pública só devolve published = true).
+        episodeApi.getByAnimePaged(animeId),
       ]);
       setAnime(animeData);
-      setEpisodes(epsData);
+      setEpisodes(epsData.content);
     } catch {
       router.push("/admin/animes");
     } finally {
@@ -89,7 +91,7 @@ export default function EditAnimePage() {
               <div
                 key={ep.id}
                 style={{
-                  display: "flex", alignItems: "center", gap: "1rem",
+                  display: "flex", alignItems: "center", flexWrap: "wrap", gap: "1rem",
                   padding: "0.875rem 1rem", borderBottom: "1px solid var(--border)",
                   transition: "background-color 0.15s",
                 }}

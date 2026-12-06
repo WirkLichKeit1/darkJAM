@@ -18,9 +18,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const pathname = usePathname();
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", paddingTop: "64px" }}>
+    <div className="admin-shell" style={{ display: "flex", minHeight: "100vh", paddingTop: "64px" }}>
       {/* Sidebar */}
       <aside
+        className="admin-sidebar"
         style={{
           width: "220px",
           flexShrink: 0,
@@ -48,6 +49,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         </div>
 
         <nav
+          className="admin-sidebar-nav"
           style={{
             display: "flex",
             flexDirection: "column",
@@ -98,6 +100,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
       {/* Conteúdo */}
       <main
+        className="admin-main"
         style={{ flex: 1, padding: "2rem 1.5rem", overflowX: "hidden" }}
       >
         {children}

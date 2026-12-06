@@ -57,7 +57,7 @@ export default function AdminAnimesPage() {
       {/* Tabela */}
       <div style={{ backgroundColor: "var(--surface)", border: "1px solid var(--border)", borderRadius: "12px", overflow: "hidden" }}>
         {/* Header */}
-        <div style={{
+        <div className="admin-animes-grid" style={{
           display: "grid", gridTemplateColumns: "1fr 120px 80px 100px 120px",
           padding: "0.75rem 1rem",
           borderBottom: "1px solid var(--border)",
@@ -65,9 +65,9 @@ export default function AdminAnimesPage() {
           color: "var(--text-muted)", letterSpacing: "0.05em", textTransform: "uppercase",
         }}>
           <span>Título</span>
-          <span>Status</span>
-          <span>Eps</span>
-          <span>Nota</span>
+          <span className="admin-hide-mobile">Status</span>
+          <span className="admin-hide-mobile">Eps</span>
+          <span className="admin-hide-mobile">Nota</span>
           <span style={{ textAlign: "right" }}>Ações</span>
         </div>
 
@@ -88,6 +88,7 @@ export default function AdminAnimesPage() {
             return (
               <div
                 key={anime.id}
+                className="admin-animes-grid"
                 style={{
                   display: "grid", gridTemplateColumns: "1fr 120px 80px 100px 120px",
                   padding: "0.875rem 1rem", borderBottom: "1px solid var(--border)",
@@ -100,9 +101,9 @@ export default function AdminAnimesPage() {
                   <p style={{ fontWeight: 600, fontSize: "0.9rem" }}>{anime.title}</p>
                   {anime.studio && <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.1rem" }}>{anime.studio}</p>}
                 </div>
-                <Badge variant={status.variant}>{status.label}</Badge>
-                <span style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>{anime.totalEpisodes}</span>
-                <span style={{ fontSize: "0.85rem", color: anime.rating ? "#facc15" : "var(--text-muted)" }}>
+                <span className="admin-hide-mobile"><Badge variant={status.variant}>{status.label}</Badge></span>
+                <span className="admin-hide-mobile" style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>{anime.totalEpisodes}</span>
+                <span className="admin-hide-mobile" style={{ fontSize: "0.85rem", color: anime.rating ? "#facc15" : "var(--text-muted)" }}>
                   {anime.rating ? `★ ${anime.rating}` : "—"}
                 </span>
                 <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>

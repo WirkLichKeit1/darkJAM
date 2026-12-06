@@ -30,6 +30,19 @@ const nextConfig: NextConfig = {
   },
 
   /**
+   * Atalho em português para a página de episódios do admin.
+   */
+  async redirects() {
+    return [
+      {
+        source: "/admin/episodios",
+        destination: "/admin/episodes",
+        permanent: false,
+      },
+    ];
+  },
+
+  /**
    * *** ADICIONADO: variável server-side para o Route Handler de streaming ***
    *
    * API_URL       → usada server-side (Route Handlers, Server Components)
