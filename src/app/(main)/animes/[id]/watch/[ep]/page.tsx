@@ -92,6 +92,7 @@ export default function WatchPage() {
           {episode.videoStatus === "READY" ? (
             <VideoPlayer
               episodeId={episodeId}
+              animeId={animeId}
               title={`${episode.animeTitle} — T${episode.seasonNumber} EP${episode.episodeNumber}: ${episode.title}`}
               duration={episode.durationSeconds ?? 0}
               onNext={nextEpisode ? handleNext : undefined}
