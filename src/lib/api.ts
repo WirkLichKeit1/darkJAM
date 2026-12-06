@@ -10,6 +10,7 @@ import {
   LoginRequest,
   PageResponse,
   RegisterRequest,
+  SubtitleTrack,
   WatchHistoryResponse,
   WatchProgressRequest,
 } from "@/types/api";
@@ -190,6 +191,15 @@ export const episodeApi = {
     await api.post(`/api/animes/${animeId}/episodes/${episodeId}/video`, form, {
       headers: { "Content-Type": "multipart/form-data" },
     });
+  },
+
+  // Legendas extraídas do arquivo na hora do upload (WebVTT).
+  // Episódios sem legendas embutidas devolvem uma lista vazia.
+  getSubtitles: async (animeId: number, episodeId: number): Promise<SubtitleTrack[]> => {
+    const res = await api.get<SubtitleTrack[]>(
+      `/api/animes/${animeId}/episodes/${episodeId}/subtitles`
+    );
+    return res.data;
   },
 };
 

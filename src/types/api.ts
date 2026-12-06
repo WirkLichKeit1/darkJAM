@@ -74,6 +74,12 @@ export interface EpisodeResponse {
   updatedAt: string;
 }
 
+export interface SubtitleTrack {
+  language: string;
+  label: string;
+  url: string;
+}
+
 export interface EpisodeRequest {
   title: string;
   episodeNumber: number;
