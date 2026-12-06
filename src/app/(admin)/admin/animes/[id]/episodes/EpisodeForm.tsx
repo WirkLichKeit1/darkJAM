@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { episodeApi } from "@/lib/api";
 import { EpisodeResponse, EpisodeRequest } from "@/types/api";
@@ -11,48 +11,9 @@ interface EpisodeFormProps {
   initial?: EpisodeResponse;
 }
 
-// Tipos do Cloudinary Upload Widget
-declare global {
-  interface Window {
-    cloudinary?: {
-      createUploadWidget: (
-        options: Record<string, unknown>,
-        callback: (error: unknown, result: CloudinaryWidgetResult) => void
-      ) => CloudinaryWidget;
-    };
-  }
-}
-
-interface CloudinaryWidgetResult {
-  event: string;
-  info?: {
-    public_id?: string;
-    secure_url?: string;
-    bytes?: number;
-    duration?: number;
-  };
-}
-
-interface CloudinaryWidget {
-  open: () => void;
-  close: () => void;
-  destroy: () => void;
-}
-
-/**
- * Gera um public_id único para o vídeo do episódio.
- * Fica em nível de módulo para não chamar Date.now() dentro do
- * componente (a regra react-hooks/purity sinaliza funções impuras
- * no corpo do componente). Um id novo é gerado a cada abertura do widget.
- */
-function generateVideoPublicId(episodeId: number): string {
-  return `episode-${episodeId}-${Date.now()}`;
-}
-
 export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
   const router = useRouter();
   const isEditing = !!initial;
-  const widgetRef = useRef<CloudinaryWidget | null>(null);
 
   const [form, setForm] = useState<EpisodeRequest>({
     title: initial?.title ?? "",
@@ -64,139 +25,15 @@ export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
   });
 
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-  const [uploadedPublicId, setUploadedPublicId] = useState<string | null>(null);
   const [uploadPhase, setUploadPhase] = useState<
-    "idle" | "uploading" | "confirming" | "done" | "error"
+    "idle" | "uploading" | "done" | "error"
   >("idle");
   const [error, setError] = useState<string | null>(null);
 
-  // Carrega o script do Cloudinary Upload Widget
-  useEffect(() => {
-    if (document.getElementById("cloudinary-widget-script")) return;
-    const script = document.createElement("script");
-    script.id = "cloudinary-widget-script";
-    script.src = "https://upload-widget.cloudinary.com/global/all.js";
-    script.async = true;
-    document.head.appendChild(script);
-  }, []);
-
-  // Destrói o widget ao desmontar o componente
-  useEffect(() => {
-    return () => {
-      widgetRef.current?.destroy();
-    };
-  }, []);
-
   const set = (key: keyof EpisodeRequest, value: unknown) =>
     setForm((prev) => ({ ...prev, [key]: value }));
-
-  /**
-   * Abre o Cloudinary Upload Widget para o upload do vídeo.
-   *
-   * O widget usa um upload "unsigned" com um upload_preset configurado
-   * no painel do Cloudinary. Isso é seguro para vídeos porque:
-   * 1. O upload_preset pode restringir tipos de arquivo (video/*)
-   * 2. O episódio só fica "READY" após o backend confirmar via video-confirm
-   * 3. O public_id é salvo no banco apenas após a confirmação
-   *
-   * IMPORTANTE: você precisa criar um upload_preset no Cloudinary:
-   * console.cloudinary.com → Settings → Upload → Upload presets → Add preset
-   * - Signing mode: Unsigned
-   * - Allowed formats: mp4,mkv,avi,webm
-   * - Resource type: video
-   * Copie o nome do preset e coloque em NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
-   * e o cloud name em NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
-   */
-  const openVideoWidget = (episodeId: number) => {
-    if (!window.cloudinary) {
-      setError("Cloudinary widget não carregou. Tente recarregar a página.");
-      return;
-    }
-
-    // Destrói widget anterior se existir
-    widgetRef.current?.destroy();
-
-    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-    const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-
-    if (!cloudName || !uploadPreset) {
-      setError(
-        "Variáveis NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME e NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET " +
-        "não estão configuradas. Adicione-as nas variáveis de ambiente do Vercel."
-      );
-      return;
-    }
-
-    const widget = window.cloudinary.createUploadWidget(
-      {
-        cloudName,
-        uploadPreset,
-        sources: ["local"],
-        resourceType: "video",
-        clientAllowedFormats: ["mp4", "mkv", "avi", "webm"],
-        maxFileSize: 3 * 1024 * 1024 * 1024, // 3 GB
-        folder: `darkjam/videos`,
-        publicId: generateVideoPublicId(episodeId),
-        showUploadMoreButton: false,
-        singleUploadAutoClose: false,
-        language: "pt",
-        text: {
-          pt: {
-            queue: {
-              title: "Fila de upload",
-              title_uploading_with_counter: "Enviando {{num}} arquivo",
-              title_uploading: "Enviando arquivo",
-            },
-            crop: { title: "Recortar" },
-            local: {
-              browse: "Selecionar arquivo",
-              dd_title_single: "Arraste e solte o arquivo de vídeo aqui",
-              drop_title_single: "Solte o arquivo para fazer o upload",
-            },
-          },
-        },
-      },
-      (error, result) => {
-        if (error) {
-          console.error("Cloudinary widget error:", error);
-          setError("Erro no upload. Tente novamente.");
-          setUploadPhase("error");
-          return;
-        }
-
-        if (result.event === "upload-added") {
-          setUploadPhase("uploading");
-        }
-
-        if (result.event === "success" && result.info?.public_id) {
-          setUploadedPublicId(result.info.public_id);
-          widget.close();
-          // Confirma com o backend
-          confirmUpload(episodeId, result.info.public_id);
-        }
-
-        if (result.event === "close" && uploadPhase === "uploading") {
-          // Usuário fechou sem terminar
-          setUploadPhase("idle");
-        }
-      }
-    );
-
-    widgetRef.current = widget;
-    widget.open();
-  };
-
-  const confirmUpload = async (episodeId: number, publicId: string) => {
-    setUploadPhase("confirming");
-    try {
-      await episodeApi.confirmVideoUpload(animeId, episodeId, publicId);
-      setUploadPhase("done");
-    } catch {
-      setError("Vídeo enviado mas falhou ao confirmar com o servidor. Tente novamente.");
-      setUploadPhase("error");
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -215,19 +52,29 @@ export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
         await episodeApi.uploadThumbnail(animeId, episode.id, thumbnailFile);
       }
 
-      setLoading(false);
-
-      if (!uploadedPublicId && !isEditing) {
-        // Sem vídeo — abre o widget agora
-        openVideoWidget(episode.id);
-      } else if (uploadedPublicId) {
-        // Vídeo já foi enviado via widget antes do submit
-        await confirmUpload(episode.id, uploadedPublicId);
+      if (videoFile) {
+        // Upload do vídeo direto para o backend (multipart), que salva no
+        // armazenamento local e já marca o episódio como READY. Sem
+        // Cloudinary e sem variáveis de ambiente.
+        setUploadPhase("uploading");
+        try {
+          await episodeApi.uploadVideo(animeId, episode.id, videoFile);
+        } catch {
+          setLoading(false);
+          setUploadPhase("error");
+          setError(
+            "Episódio salvo, mas o upload do vídeo falhou. Abra a edição do episódio e tente enviar o vídeo novamente."
+          );
+          return;
+        }
+        setUploadPhase("done");
+        setLoading(false);
         setTimeout(() => router.push(`/admin/animes/${animeId}/edit`), 1200);
-      } else {
-        // Edição sem novo vídeo
-        router.push(`/admin/animes/${animeId}/edit`);
+        return;
       }
+
+      setLoading(false);
+      router.push(`/admin/animes/${animeId}/edit`);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
@@ -239,7 +86,7 @@ export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
     }
   };
 
-  const isSubmitting = loading || uploadPhase === "uploading" || uploadPhase === "confirming" || uploadPhase === "done";
+  const isSubmitting = loading || uploadPhase === "uploading" || uploadPhase === "done";
 
   const selectStyle: React.CSSProperties = {
     backgroundColor: "var(--surface-alt)",
@@ -268,7 +115,7 @@ export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
     >
       <Input label="Título *" value={form.title} onChange={(e) => set("title", e.target.value)} required />
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "1rem" }}>
+      <div className="episode-form-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "1rem" }}>
         <Input
           label="Temporada"
           type="number" min={1}
@@ -312,7 +159,7 @@ export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
         </span>
       </label>
 
-      {/* Status do vídeo */}
+      {/* Upload do vídeo direto para o backend */}
       <div>
         <label style={labelStyle}>
           Vídeo
@@ -323,7 +170,7 @@ export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
           <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
             {initial?.videoStatus === "READY" && (
               <p style={{ fontSize: "0.75rem", color: "#4ade80" }}>
-                ✓ Vídeo já enviado e pronto — salve o formulário para substituir
+                ✓ Vídeo já enviado e pronto — escolha um arquivo abaixo para substituir
               </p>
             )}
             {initial?.videoStatus === "PROCESSING" && (
@@ -331,10 +178,15 @@ export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
                 ⏳ Vídeo em processamento
               </p>
             )}
+            <input
+              type="file"
+              accept="video/*"
+              onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
+              style={{ ...selectStyle, cursor: "pointer" }}
+              disabled={isSubmitting}
+            />
             <p style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
-              {isEditing
-                ? "O vídeo será solicitado após salvar as alterações."
-                : "O widget de upload abrirá após criar o episódio."}
+              O vídeo é enviado direto para o servidor ao salvar. Arquivos grandes podem demorar — aguarde o upload terminar.
             </p>
           </div>
         )}
@@ -348,20 +200,7 @@ export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
             fontSize: "0.85rem",
             color: "var(--text-secondary)",
           }}>
-            ⏳ Upload em andamento no widget do Cloudinary...
-          </div>
-        )}
-
-        {uploadPhase === "confirming" && (
-          <div style={{
-            padding: "0.75rem 1rem",
-            borderRadius: "8px",
-            backgroundColor: "var(--surface-alt)",
-            border: "1px solid var(--border)",
-            fontSize: "0.85rem",
-            color: "var(--text-secondary)",
-          }}>
-            ⏳ Confirmando com o servidor...
+            ⏳ Enviando vídeo para o servidor...
           </div>
         )}
 
@@ -412,8 +251,7 @@ export default function EpisodeForm({ animeId, initial }: EpisodeFormProps) {
 
       <div style={{ display: "flex", gap: "0.75rem", paddingTop: "0.5rem" }}>
         <Button type="submit" loading={isSubmitting} disabled={isSubmitting}>
-          {uploadPhase === "uploading" ? "Aguardando upload..."
-            : uploadPhase === "confirming" ? "Confirmando..."
+          {uploadPhase === "uploading" ? "Enviando vídeo..."
             : uploadPhase === "done" ? "Concluído!"
             : loading ? "Salvando..."
             : isEditing ? "Salvar alterações"

@@ -71,3 +71,52 @@ img {
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* ─── Responsividade do admin (mobile) ───────────────────────────────────────
+ * Os estilos do admin são inline, então as media queries abaixo usam
+ * !important para prevalecer sobre eles. Só valem em telas pequenas —
+ * o layout desktop não muda. */
+
+@media (max-width: 768px) {
+  /* AdminShell: a sidebar de 220px vira navegação horizontal no topo */
+  .admin-shell {
+    flex-direction: column !important;
+  }
+
+  .admin-sidebar {
+    width: 100% !important;
+    height: auto !important;
+    position: static !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 0 !important;
+  }
+
+  .admin-sidebar-nav {
+    flex-direction: row !important;
+    overflow-x: auto;
+  }
+
+  .admin-sidebar-nav a {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .admin-main {
+    padding: 1.25rem 1rem !important;
+  }
+
+  /* Formulário de episódio: o grid de 3 colunas vira 1 coluna */
+  .episode-form-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Lista de animes: só título + ações; status, eps e nota somem */
+  .admin-animes-grid {
+    grid-template-columns: 1fr 110px !important;
+  }
+
+  .admin-hide-mobile {
+    display: none !important;
+  }
+}

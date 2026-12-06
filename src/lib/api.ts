@@ -132,6 +132,31 @@ export const episodeApi = {
     return res.data;
   },
 
+  // Lista paginada SEM filtro de publicado — usada no admin, que vê
+  // também os episódios em rascunho (a lista pública usa getByAnime).
+  getByAnimePaged: async (
+    animeId: number,
+    page = 0,
+    size = 20
+  ): Promise<PageResponse<EpisodeResponse>> => {
+    const res = await api.get<PageResponse<EpisodeResponse>>(
+      `/api/animes/${animeId}/episodes/paged`,
+      { params: { page, size } }
+    );
+    return res.data;
+  },
+
+  // Todos os episódios (admin) — alimenta a página /admin/episodes.
+  getAllAdminEpisodes: async (
+    page = 0,
+    size = 20
+  ): Promise<PageResponse<EpisodeResponse>> => {
+    const res = await api.get<PageResponse<EpisodeResponse>>("/api/admin/episodes", {
+      params: { page, size },
+    });
+    return res.data;
+  },
+
   getById: async (animeId: number, episodeId: number): Promise<EpisodeResponse> => {
     const res = await api.get<EpisodeResponse>(`/api/animes/${animeId}/episodes/${episodeId}`);
     return res.data;
@@ -159,12 +184,12 @@ export const episodeApi = {
     });
   },
 
-  confirmVideoUpload: async (
-    animeId: number,
-    episodeId: number,
-    publicId: string
-  ): Promise<void> => {
-    await api.post(`/api/animes/${animeId}/episodes/${episodeId}/video-confirm`, { publicId });
+  uploadVideo: async (animeId: number, episodeId: number, file: File): Promise<void> => {
+    const form = new FormData();
+    form.append("file", file);
+    await api.post(`/api/animes/${animeId}/episodes/${episodeId}/video`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
   },
 };
 
